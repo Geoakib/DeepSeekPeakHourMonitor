@@ -372,3 +372,43 @@
 
       // JS getDay(): 0=Sun, 1=Mon..6=Sat -> convert to 0=Mon..6=Sun
       const jsDay = targetDate.getDay();
+      const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
+const hour = targetDate.getHours();
+const minute = targetDate.getMinutes();
+return { targetDate, dayIdx, hour, minute };
+}
+function renderCalendar() {
+const offsetHours = parseFloat(tzSelect.value);
+const { targetDate, dayIdx: liveDayIdx, hour: liveHour, minute: liveMinute } = getCurrentTimeInOffset(offsetHours);
+calendarBody.innerHTML = "";
+for (let h = 0; h < 24; h++) {
+const tr = document.createElement("tr");
+const timeTd = document.createElement("td");
+timeTd.className = "time-col";
+timeTd.textContent = formatHourLabel(h);
+tr.appendChild(timeTd);
+for (let d = 0; d < 7; d++) {
+const td = document.createElement("td");
+const peak = isPeakAtLocalSlot(d, h, offsetHours);
+const isLive = d === liveDayIdx && h === liveHour;
+td.className = peak ? "cell-peak" : "cell-offpeak";
+if (isLive) td.classList.add("cell-live");
+td.textContent = peak ? "PEAK" : "Off-Peak";
+tr.appendChild(td);
+}
+calendarBody.appendChild(tr);
+}
+// Update live status banner
+const currentlyPeak = isPeakAtLocalSlot(liveDayIdx, liveHour, offsetHours);
+liveBanner.className = status-banner ${currentlyPeak ? "is-peak" : "is-offpeak"};
+liveStatusText.textContent = currentlyPeak
+? "LIVE NOW: PEAK HOURS (2× Rate Active)"
+: "LIVE NOW: OFF-PEAK HOURS (Standard 1× Rate)";
+const hh = String(liveHour).padStart(2, "0");
+const mm = String(liveMinute).padStart(2, "0");
+const tzLabel = tzSelect.options[tzSelect.selectedIndex].text.split(" ")[0];
+liveClock.textContent = ${DAYS[liveDayIdx]}, ${hh}:${mm} (${tzLabel});
+}
+tzSelect.addEventListener("change", renderCalendar);
+renderCalendar();
+setInterval(renderCalendar, 30000);
