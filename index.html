@@ -334,26 +334,19 @@
 
     const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-    // Given a local day index (0=Mon..6=Sun), local hour (0..23), and UTC offset in hours,
-    // determine if that exact instant falls into DeepSeek V4.1 Flash UTC peak hours:
-    // Mon–Fri (UTC days 0..4), UTC hours 01:00–04:00 (1,2,3) and 06:00–10:00 (6,7,8,9).
     function isPeakAtLocalSlot(localDayIdx, localHour, offsetHours) {
-      // Total local minutes from Monday 00:00
       const localTotalMinutes = localDayIdx * 1440 + localHour * 60;
       const offsetMinutes = Math.round(offsetHours * 60);
 
-      // Convert to UTC minutes from Monday 00:00 (wrap around 7 days = 10080 mins)
       let utcTotalMinutes = (localTotalMinutes - offsetMinutes) % 10080;
       if (utcTotalMinutes < 0) utcTotalMinutes += 10080;
 
-      const utcDayIdx = Math.floor(utcTotalMinutes / 1440); // 0=Mon .. 6=Sun
+      const utcDayIdx = Math.floor(utcTotalMinutes / 1440);
       const utcMinuteOfDay = utcTotalMinutes % 1440;
       const utcHour = utcMinuteOfDay / 60;
 
-      // Weekends in UTC (Sat=5, Sun=6) are always off-peak
       if (utcDayIdx >= 5) return false;
 
-      // Peak windows in UTC: [1, 4) and [6, 10)
       const inWindow1 = utcHour >= 1 && utcHour < 4;
       const inWindow2 = utcHour >= 6 && utcHour < 10;
       return inWindow1 || inWindow2;
@@ -370,45 +363,58 @@
       const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
       const targetDate = new Date(utcMs + offsetHours * 3600000);
 
-      // JS getDay(): 0=Sun, 1=Mon..6=Sat -> convert to 0=Mon..6=Sun
       const jsDay = targetDate.getDay();
       const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
-const hour = targetDate.getHours();
-const minute = targetDate.getMinutes();
-return { targetDate, dayIdx, hour, minute };
-}
-function renderCalendar() {
-const offsetHours = parseFloat(tzSelect.value);
-const { targetDate, dayIdx: liveDayIdx, hour: liveHour, minute: liveMinute } = getCurrentTimeInOffset(offsetHours);
-calendarBody.innerHTML = "";
-for (let h = 0; h < 24; h++) {
-const tr = document.createElement("tr");
-const timeTd = document.createElement("td");
-timeTd.className = "time-col";
-timeTd.textContent = formatHourLabel(h);
-tr.appendChild(timeTd);
-for (let d = 0; d < 7; d++) {
-const td = document.createElement("td");
-const peak = isPeakAtLocalSlot(d, h, offsetHours);
-const isLive = d === liveDayIdx && h === liveHour;
-td.className = peak ? "cell-peak" : "cell-offpeak";
-if (isLive) td.classList.add("cell-live");
-td.textContent = peak ? "PEAK" : "Off-Peak";
-tr.appendChild(td);
-}
-calendarBody.appendChild(tr);
-}
-// Update live status banner
-const currentlyPeak = isPeakAtLocalSlot(liveDayIdx, liveHour, offsetHours);
-liveBanner.className = status-banner ${currentlyPeak ? "is-peak" : "is-offpeak"};
-liveStatusText.textContent = currentlyPeak
-? "LIVE NOW: PEAK HOURS (2× Rate Active)"
-: "LIVE NOW: OFF-PEAK HOURS (Standard 1× Rate)";
-const hh = String(liveHour).padStart(2, "0");
-const mm = String(liveMinute).padStart(2, "0");
-const tzLabel = tzSelect.options[tzSelect.selectedIndex].text.split(" ")[0];
-liveClock.textContent = ${DAYS[liveDayIdx]}, ${hh}:${mm} (${tzLabel});
-}
-tzSelect.addEventListener("change", renderCalendar);
-renderCalendar();
-setInterval(renderCalendar, 30000);
+      const hour = targetDate.getHours();
+      const minute = targetDate.getMinutes();
+
+      return { targetDate, dayIdx, hour, minute };
+    }
+
+    function renderCalendar() {
+      const offsetHours = parseFloat(tzSelect.value);
+      const { dayIdx: liveDayIdx, hour: liveHour, minute: liveMinute } = getCurrentTimeInOffset(offsetHours);
+
+      calendarBody.innerHTML = "";
+
+      for (let h = 0; h < 24; h++) {
+        const tr = document.createElement("tr");
+
+        const timeTd = document.createElement("td");
+        timeTd.className = "time-col";
+        timeTd.textContent = formatHourLabel(h);
+        tr.appendChild(timeTd);
+
+        for (let d = 0; d < 7; d++) {
+          const td = document.createElement("td");
+          const peak = isPeakAtLocalSlot(d, h, offsetHours);
+          const isLive = d === liveDayIdx && h === liveHour;
+
+          td.className = peak ? "cell-peak" : "cell-offpeak";
+          if (isLive) td.classList.add("cell-live");
+
+          td.textContent = peak ? "PEAK" : "Off-Peak";
+          tr.appendChild(td);
+        }
+
+        calendarBody.appendChild(tr);
+      }
+
+      const currentlyPeak = isPeakAtLocalSlot(liveDayIdx, liveHour, offsetHours);
+      liveBanner.className = `status-banner ${currentlyPeak ? "is-peak" : "is-offpeak"}`;
+      liveStatusText.textContent = currentlyPeak
+        ? "LIVE NOW: PEAK HOURS (2× Rate Active)"
+        : "LIVE NOW: OFF-PEAK HOURS (Standard 1× Rate)";
+
+      const hh = String(liveHour).padStart(2, "0");
+      const mm = String(liveMinute).padStart(2, "0");
+      const tzLabel = tzSelect.options[tzSelect.selectedIndex].text.split(" ")[0];
+      liveClock.textContent = `${DAYS[liveDayIdx]}, ${hh}:${mm} (${tzLabel})`;
+    }
+
+    tzSelect.addEventListener("change", renderCalendar);
+    renderCalendar();
+    setInterval(renderCalendar, 30000);
+  </script>
+</body>
+</html>
