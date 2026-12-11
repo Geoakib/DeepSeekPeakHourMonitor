@@ -3,22 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DeepSeek V4.1 Flash — Peak & Off-Peak Weekly Schedule</title>
+  <meta name="color-scheme" content="dark light" />
+  <meta name="description" content="Live peak and off-peak rate window monitor for DeepSeek Flash, shown in your own timezone." />
+  <title>DeepSeek Flash — Peak & Off-Peak Monitor</title>
+  <script>
+    (function () {
+      var theme = "dark";
+      try {
+        var saved = localStorage.getItem("dspm-theme");
+        theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      } catch (e) {}
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-light: #334155;
-      --border: #334155;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --peak-bg: rgba(239, 68, 68, 0.22);
-      --peak-border: #ef4444;
-      --peak-text: #fca5a5;
-      --offpeak-bg: rgba(16, 185, 129, 0.16);
-      --offpeak-border: #10b981;
-      --offpeak-text: #6ee7b7;
-      --live-ring: #facc15;
+      --radius: 14px;
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d1014;
+      --panel: #141a20;
+      --panel-soft: #192129;
+      --line: #232c35;
+      --text: #e6eaef;
+      --muted: #8d99a6;
+      --peak-fill: #b47645;
+      --off-fill: #1d2a2e;
+      --live: #f0dcb4;
+      --accent: #8fb8b2;
+      --shadow: none;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f1f3f5;
+      --panel: #fcfcfd;
+      --panel-soft: #f4f6f8;
+      --line: #e3e7ec;
+      --text: #1c242e;
+      --muted: #5d6975;
+      --peak-fill: #eec39c;
+      --off-fill: #d5e2df;
+      --live: #3a4a58;
+      --accent: #4a7d76;
+      --shadow: 0 1px 2px rgba(16, 24, 32, 0.04);
     }
 
     * {
@@ -28,107 +59,176 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 24px 16px;
+      padding: 28px 16px 40px;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s var(--ease), color 0.3s var(--ease);
     }
 
-    .container {
-      max-width: 1100px;
+    .app {
+      max-width: 880px;
       margin: 0 auto;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 20px;
-      background: var(--surface);
-      padding: 20px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-
-    .title-group h1 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .title-group p {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    .controls {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      min-width: 240px;
+      gap: 14px;
     }
 
-    .controls label {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 2px 2px;
+    }
+
+    .topbar h1 {
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar .sub {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .topbar .sub strong {
+      color: var(--text);
       font-weight: 600;
     }
 
-    select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--surface-light);
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 0.95rem;
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
       cursor: pointer;
-      outline: none;
+      transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
     }
 
-    select:focus {
-      border-color: #38bdf8;
+    .icon-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
     }
 
-    .status-banner {
+    .icon-btn:focus-visible,
+    .seg button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    html[data-theme="dark"] .icon-btn .i-sun,
+    html[data-theme="light"] .icon-btn .i-moon {
+      display: none;
+    }
+
+    .panel-head {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      padding: 14px 20px;
-      border-radius: 10px;
-      margin-bottom: 20px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      border: 1px solid transparent;
+      margin-bottom: 14px;
     }
 
-    .status-banner.is-peak {
-      background: var(--peak-bg);
-      border-color: var(--peak-border);
-      color: var(--peak-text);
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
     }
 
-    .status-banner.is-offpeak {
-      background: var(--offpeak-bg);
-      border-color: var(--offpeak-border);
-      color: var(--offpeak-text);
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
 
-    .live-dot {
+    .sw {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
       display: inline-block;
-      width: 10px;
-      height: 10px;
+    }
+
+    .sw.peak {
+      background: var(--peak-fill);
+    }
+
+    .sw.off {
+      background: var(--off-fill);
+      border: 1px solid var(--line);
+    }
+
+    .sw.partial {
+      background: linear-gradient(to bottom, var(--peak-fill) 0 50%, var(--off-fill) 50% 100%);
+      border: 1px solid var(--line);
+    }
+
+    .legend .count {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend .hidden {
+      display: none;
+    }
+
+    .now-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      font-size: 0.8rem;
+      font-weight: 550;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--live-ring);
-      margin-right: 8px;
-      box-shadow: 0 0 8px var(--live-ring);
-      animation: pulse 1.6s infinite;
+      background: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .now-pill.is-peak .dot,
+    .rate-badge.is-peak .dot {
+      background: var(--peak-fill);
+    }
+
+    .now-pill.is-peak .dot {
+      animation: pulse 2.4s var(--ease) infinite;
     }
 
     @keyframes pulse {
@@ -136,285 +236,815 @@
       50% { opacity: 0.35; }
     }
 
-    .legend-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
+    .windows {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      line-height: 1.6;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
+    .windows b {
+      color: var(--text);
+      font-weight: 600;
     }
 
-    .swatch {
-      width: 20px;
-      height: 20px;
-      border-radius: 5px;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .swatch.peak {
-      background: var(--peak-bg);
-      border: 1.5px solid var(--peak-border);
-    }
-
-    .swatch.offpeak {
-      background: var(--offpeak-bg);
-      border: 1.5px solid var(--offpeak-border);
-    }
-
-    .swatch.live {
-      background: transparent;
-      border: 2px solid var(--live-ring);
-      box-shadow: 0 0 6px var(--live-ring);
-    }
-
-    .card h3 {
-      font-size: 0.95rem;
-      margin-bottom: 4px;
-    }
-
-    .card p {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .table-wrapper {
+    .scroll {
       overflow-x: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      padding-bottom: 2px;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 720px;
+    .grid {
+      display: grid;
+      grid-template-columns: 50px repeat(7, minmax(32px, 1fr));
+      column-gap: 5px;
+      row-gap: 3px;
+      min-width: 600px;
+    }
+
+    .gh {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
       text-align: center;
+      padding-bottom: 10px;
     }
 
-    th, td {
-      border: 1px solid var(--border);
-      padding: 8px 6px;
-      font-size: 0.82rem;
+    .gh.is-today {
+      color: var(--text);
     }
 
-    th {
-      background: #162033;
-      font-weight: 600;
-      padding: 12px 6px;
-      position: sticky;
-      top: 0;
-      z-index: 2;
+    .gh.is-today::after {
+      content: "";
+      display: block;
+      width: 4px;
+      height: 4px;
+      margin: 4px auto 0;
+      border-radius: 50%;
+      background: var(--peak-fill);
     }
 
-    th.time-col, td.time-col {
-      background: #162033;
-      font-weight: 600;
-      color: var(--text-muted);
-      width: 110px;
+    .hour {
+      font-size: 0.66rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 6px;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
-    td.cell-peak {
-      background: var(--peak-bg);
-      color: var(--peak-text);
+    .cell {
+      height: 15px;
+      border-radius: 3px;
+      background: var(--off-fill);
+      transition: background 0.3s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .cell.is-peak {
+      background: var(--peak-fill);
+    }
+
+    .cell:hover {
+      box-shadow: inset 0 0 0 1.5px var(--muted);
+    }
+
+    .cell.is-live,
+    .cell.is-live:hover {
+      box-shadow: inset 0 0 0 2px var(--live);
+    }
+
+    .live-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .live-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .rate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .rate-badge.is-peak .dot {
+      animation: pulse 2.4s var(--ease) infinite;
+    }
+
+    .live-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-meta b {
+      color: var(--text);
       font-weight: 600;
     }
 
-    td.cell-offpeak {
-      background: var(--offpeak-bg);
-      color: var(--offpeak-text);
+    .prices {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-variant-numeric: tabular-nums;
     }
 
-    td.cell-live {
-      outline: 2.5px solid var(--live-ring);
-      outline-offset: -2.5px;
-      font-weight: 700;
-      position: relative;
-      box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.28);
+    .prices b {
+      color: var(--text);
+      font-weight: 600;
     }
 
-    footer {
-      margin-top: 20px;
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 200px;
+      flex: 1 1 220px;
+    }
+
+    .field > label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s var(--ease);
+    }
+
+    select:hover {
+      border-color: var(--muted);
+    }
+
+    .seg {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .seg button {
+      flex: 1;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s var(--ease), color 0.2s var(--ease);
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--panel);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .foot {
+      font-size: 0.72rem;
+      color: var(--muted);
       text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 18px 12px 32px; }
+      .panel { padding: 15px 14px; }
+      .topbar h1 { font-size: 1.02rem; }
+      .grid { grid-template-columns: 42px repeat(7, minmax(28px, 1fr)); column-gap: 4px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="title-group">
-        <h1>DeepSeek V4.1 Flash — Peak & Off-Peak Schedule</h1>
-        <p>Base UTC Peak Windows: Mon–Fri 01:00–04:00 &amp; 06:00–10:00 UTC (2× Rate)</p>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h1>DeepSeek Flash — Peak &amp; Off-Peak Monitor</h1>
+        <p class="sub" id="zone-line">Detecting your timezone…</p>
       </div>
-      <div class="controls">
-        <label for="tz-select">Select Timezone</label>
-        <select id="tz-select">
-          <option value="6" selected>GMT+6 (Dhaka / Bangladesh)</option>
-          <option value="0">UTC / GMT+0 (London Winter)</option>
-          <option value="5.5">GMT+5:30 (India / Sri Lanka)</option>
-          <option value="8">GMT+8 (Singapore / Beijing)</option>
-          <option value="9">GMT+9 (Tokyo / Seoul)</option>
-          <option value="1">GMT+1 (Berlin / Paris)</option>
-          <option value="-5">GMT-5 (EST / New York)</option>
-          <option value="-8">GMT-8 (PST / Los Angeles)</option>
-        </select>
-      </div>
-    </header>
-
-    <div id="live-banner" class="status-banner is-offpeak">
-      <div><span class="live-dot"></span><span id="live-status-text">Checking live schedule...</span></div>
-      <div id="live-clock" style="font-variant-numeric: tabular-nums;"></div>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to light theme">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"></path>
+        </svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.5 12.6A8.5 8.5 0 1 1 11.4 3.5a6.6 6.6 0 0 0 9.1 9.1z"></path>
+        </svg>
+      </button>
     </div>
 
-    <div class="legend-cards">
-      <div class="card">
-        <div class="swatch peak"></div>
-        <div>
-          <h3>Peak Hours (2× Standard Rate)</h3>
-          <p>Input: $0.30/1M &bull; Cached: $0.006/1M &bull; Output: $1.20/1M</p>
+    <section class="panel">
+      <div class="panel-head">
+        <div class="legend">
+          <span><i class="sw peak"></i>Peak <span class="count" id="peak-total">–</span></span>
+          <span><i class="sw off"></i>Off-peak <span class="count" id="off-total">–</span></span>
+          <span class="hidden" id="partial-legend"><i class="sw partial"></i>Partly peak</span>
+        </div>
+        <div class="now-pill" id="now-pill">
+          <i class="dot"></i><span id="now-text">Now…</span>
         </div>
       </div>
-      <div class="card">
-        <div class="swatch offpeak"></div>
-        <div>
-          <h3>Off-Peak Hours (1× Standard Rate)</h3>
-          <p>Input: $0.15/1M &bull; Cached: $0.003/1M &bull; Output: $0.60/1M</p>
-        </div>
-      </div>
-      <div class="card">
-        <div class="swatch live"></div>
-        <div>
-          <h3>Current Live Hour</h3>
-          <p>Highlighted with a glowing yellow border in real time.</p>
-        </div>
-      </div>
-    </div>
 
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th class="time-col">Hour</th>
-            <th>Mon</th>
-            <th>Tue</th>
-            <th>Wed</th>
-            <th>Thu</th>
-            <th>Fri</th>
-            <th>Sat</th>
-            <th>Sun</th>
-          </tr>
-        </thead>
-        <tbody id="calendar-body"></tbody>
-      </table>
-    </div>
+      <p class="windows" id="windows"></p>
 
-    <footer>
-      Updates automatically every minute based on your system clock &bull; Half-hour offsets (e.g., GMT+5:30) check the start of each local hour slot.
-    </footer>
+      <div class="scroll">
+        <div class="grid" id="grid" role="img" aria-label="Weekly peak and off-peak rate calendar"></div>
+      </div>
+    </section>
+
+    <section class="panel live-card">
+      <div class="live-left">
+        <span class="rate-badge" id="rate-badge"><i class="dot"></i><span id="rate-text">…</span></span>
+        <span class="live-meta" id="live-meta"></span>
+      </div>
+      <div class="prices" id="prices"></div>
+    </section>
+
+    <section class="panel controls">
+      <div class="field">
+        <label for="tz-select">Timezone</label>
+        <select id="tz-select"></select>
+      </div>
+      <div class="field">
+        <label id="clock-label">Clock format</label>
+        <div class="seg" role="group" aria-labelledby="clock-label">
+          <button type="button" id="fmt-24" aria-pressed="true">24-hour</button>
+          <button type="button" id="fmt-12" aria-pressed="false">12-hour</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot">
+      Peak windows are fixed in UTC (Mon–Fri 01:00–04:00 and 06:00–10:00) and converted to your local time.
+      Updates automatically every half minute. <span id="foot-tz"></span>
+    </p>
+    <noscript>
+      <p class="foot">This monitor needs JavaScript enabled to convert peak windows to your local time.</p>
+    </noscript>
   </div>
 
   <script>
-    const tzSelect = document.getElementById("tz-select");
-    const calendarBody = document.getElementById("calendar-body");
-    const liveBanner = document.getElementById("live-banner");
-    const liveStatusText = document.getElementById("live-status-text");
-    const liveClock = document.getElementById("live-clock");
+    (function () {
+      "use strict";
 
-    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      var PEAK_WINDOWS_UTC = [[60, 240], [360, 600]];
+      var PEAK_UTC_DAYS = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
+      var PRICES = {
+        peak: { input: "0.30", cached: "0.006", output: "1.20" },
+        off: { input: "0.15", cached: "0.003", output: "0.60" }
+      };
+      var STORAGE_THEME = "dspm-theme";
+      var STORAGE_TZ = "dspm-tz";
+      var STORAGE_FMT = "dspm-fmt";
 
-    function isPeakAtLocalSlot(localDayIdx, localHour, offsetHours) {
-      const localTotalMinutes = localDayIdx * 1440 + localHour * 60;
-      const offsetMinutes = Math.round(offsetHours * 60);
+      var els = {
+        grid: document.getElementById("grid"),
+        peakTotal: document.getElementById("peak-total"),
+        offTotal: document.getElementById("off-total"),
+        partialLegend: document.getElementById("partial-legend"),
+        nowPill: document.getElementById("now-pill"),
+        nowText: document.getElementById("now-text"),
+        windows: document.getElementById("windows"),
+        rateBadge: document.getElementById("rate-badge"),
+        rateText: document.getElementById("rate-text"),
+        liveMeta: document.getElementById("live-meta"),
+        prices: document.getElementById("prices"),
+        tzSelect: document.getElementById("tz-select"),
+        zoneLine: document.getElementById("zone-line"),
+        footTz: document.getElementById("foot-tz"),
+        themeToggle: document.getElementById("theme-toggle"),
+        fmt24: document.getElementById("fmt-24"),
+        fmt12: document.getElementById("fmt-12")
+      };
 
-      let utcTotalMinutes = (localTotalMinutes - offsetMinutes) % 10080;
-      if (utcTotalMinutes < 0) utcTotalMinutes += 10080;
+      var detected = "UTC";
+      try {
+        detected = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      } catch (e) {}
 
-      const utcDayIdx = Math.floor(utcTotalMinutes / 1440);
-      const utcMinuteOfDay = utcTotalMinutes % 1440;
-      const utcHour = utcMinuteOfDay / 60;
+      var state = {
+        tzChoice: readStore(STORAGE_TZ) || "__auto",
+        hour12: readStore(STORAGE_FMT) === "12",
+        gridKey: "",
+        cells: [],
+        todayIdx: 0,
+        liveHour: 0
+      };
 
-      if (utcDayIdx >= 5) return false;
-
-      const inWindow1 = utcHour >= 1 && utcHour < 4;
-      const inWindow2 = utcHour >= 6 && utcHour < 10;
-      return inWindow1 || inWindow2;
-    }
-
-    function formatHourLabel(hour) {
-      const next = (hour + 1) % 24;
-      const pad = (n) => String(n).padStart(2, "0") + ":00";
-      return `${pad(hour)}–${pad(next)}`;
-    }
-
-    function getCurrentTimeInOffset(offsetHours) {
-      const now = new Date();
-      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-      const targetDate = new Date(utcMs + offsetHours * 3600000);
-
-      const jsDay = targetDate.getDay();
-      const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
-      const hour = targetDate.getHours();
-      const minute = targetDate.getMinutes();
-
-      return { targetDate, dayIdx, hour, minute };
-    }
-
-    function renderCalendar() {
-      const offsetHours = parseFloat(tzSelect.value);
-      const { dayIdx: liveDayIdx, hour: liveHour, minute: liveMinute } = getCurrentTimeInOffset(offsetHours);
-
-      calendarBody.innerHTML = "";
-
-      for (let h = 0; h < 24; h++) {
-        const tr = document.createElement("tr");
-
-        const timeTd = document.createElement("td");
-        timeTd.className = "time-col";
-        timeTd.textContent = formatHourLabel(h);
-        tr.appendChild(timeTd);
-
-        for (let d = 0; d < 7; d++) {
-          const td = document.createElement("td");
-          const peak = isPeakAtLocalSlot(d, h, offsetHours);
-          const isLive = d === liveDayIdx && h === liveHour;
-
-          td.className = peak ? "cell-peak" : "cell-offpeak";
-          if (isLive) td.classList.add("cell-live");
-
-          td.textContent = peak ? "PEAK" : "Off-Peak";
-          tr.appendChild(td);
-        }
-
-        calendarBody.appendChild(tr);
+      function readStore(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
       }
 
-      const currentlyPeak = isPeakAtLocalSlot(liveDayIdx, liveHour, offsetHours);
-      liveBanner.className = `status-banner ${currentlyPeak ? "is-peak" : "is-offpeak"}`;
-      liveStatusText.textContent = currentlyPeak
-        ? "LIVE NOW: PEAK HOURS (2× Rate Active)"
-        : "LIVE NOW: OFF-PEAK HOURS (Standard 1× Rate)";
+      function writeStore(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+      }
 
-      const hh = String(liveHour).padStart(2, "0");
-      const mm = String(liveMinute).padStart(2, "0");
-      const tzLabel = tzSelect.options[tzSelect.selectedIndex].text.split(" ")[0];
-      liveClock.textContent = `${DAYS[liveDayIdx]}, ${hh}:${mm} (${tzLabel})`;
-    }
+      // ---- timezone math -------------------------------------------------
 
-    tzSelect.addEventListener("change", renderCalendar);
-    renderCalendar();
-    setInterval(renderCalendar, 30000);
+      var partsFmtCache = {};
+
+      function partsFmt(tz) {
+        if (!partsFmtCache[tz]) {
+          partsFmtCache[tz] = new Intl.DateTimeFormat("en-US", {
+            timeZone: tz,
+            hourCycle: "h23",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+        }
+        return partsFmtCache[tz];
+      }
+
+      function zonedCivil(tz, ms) {
+        var parts = partsFmt(tz).formatToParts(ms);
+        var out = {};
+        for (var i = 0; i < parts.length; i++) out[parts[i].type] = parts[i].value;
+        var hour = Number(out.hour);
+        if (hour === 24) hour = 0;
+        return {
+          y: Number(out.year),
+          m: Number(out.month),
+          d: Number(out.day),
+          h: hour,
+          mi: Number(out.minute)
+        };
+      }
+
+      // Offset of `tz` at the given instant, in ms (east of UTC is positive).
+      function zoneOffsetMs(tz, ms) {
+        var c = zonedCivil(tz, ms);
+        var asUtc = Date.UTC(c.y, c.m - 1, c.d, c.h, c.mi);
+        return asUtc - Math.floor(ms / 60000) * 60000;
+      }
+
+      // Convert a wall-clock time in `tz` to a UTC instant, resolving DST edges.
+      function civilToMs(tz, y, m, d, h, mi) {
+        var guess = Date.UTC(y, m - 1, d, h, mi);
+        var off1 = zoneOffsetMs(tz, guess);
+        var ts = guess - off1;
+        var off2 = zoneOffsetMs(tz, ts);
+        if (off2 !== off1) ts = guess - off2;
+        return ts;
+      }
+
+      function mondayIndex(y, m, d) {
+        return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+      }
+
+      function isPeakInstant(ms) {
+        var d = new Date(ms);
+        if (!PEAK_UTC_DAYS[d.getUTCDay()]) return false;
+        var mins = d.getUTCHours() * 60 + d.getUTCMinutes();
+        for (var i = 0; i < PEAK_WINDOWS_UTC.length; i++) {
+          if (mins >= PEAK_WINDOWS_UTC[i][0] && mins < PEAK_WINDOWS_UTC[i][1]) return true;
+        }
+        return false;
+      }
+
+      // Share of a local hour slot that falls inside a UTC peak window.
+      function peakFraction(startMs, endMs) {
+        var acc = 0;
+        var t = startMs;
+        while (t < endMs) {
+          var nextHour = Math.floor(t / 3600000) * 3600000 + 3600000;
+          var segEnd = Math.min(nextHour, endMs);
+          if (isPeakInstant(t)) acc += segEnd - t;
+          t = segEnd;
+        }
+        return acc / (endMs - startMs);
+      }
+
+      function offsetLabel(tz, ms) {
+        try {
+          var parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(ms || Date.now());
+          for (var i = 0; i < parts.length; i++) {
+            if (parts[i].type === "timeZoneName") return parts[i].value;
+          }
+        } catch (e) {}
+        return "";
+      }
+
+      function zoneTitle(tz) {
+        return tz.replace(/_/g, " ");
+      }
+
+      // ---- formatting ----------------------------------------------------
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function hourLabel(h, style) {
+        var hh = ((h % 24) + 24) % 24;
+        if (style === "12") {
+          var twelve = hh % 12 === 0 ? 12 : hh % 12;
+          return twelve + " " + (hh < 12 ? "AM" : "PM");
+        }
+        return pad2(hh) + ":00";
+      }
+
+      // Minute-of-day formatter; 1440 is valid and renders as the end of the day.
+      function minuteLabel(mins, style) {
+        var h = Math.floor(mins / 60);
+        var m = mins % 60;
+        if (style === "12") {
+          var twelve = h % 12 === 0 ? 12 : h % 12;
+          var mer = h < 12 ? "AM" : "PM";
+          return twelve + (m ? ":" + pad2(m) : "") + " " + mer;
+        }
+        return pad2(h) + ":" + pad2(m);
+      }
+
+      function clockLabel(ms, tz, hour12) {
+        return new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          hour: hour12 ? "numeric" : "2-digit",
+          minute: "2-digit",
+          hour12: hour12
+        }).format(ms);
+      }
+
+      function durationLabel(ms) {
+        var mins = Math.max(1, Math.round(ms / 60000));
+        var d = Math.floor(mins / 1440);
+        var h = Math.floor((mins % 1440) / 60);
+        var m = mins % 60;
+        if (d > 0) return d + "d " + h + "h";
+        if (h > 0) return h + "h " + m + "m";
+        return m + "m";
+      }
+
+      function nextChange(nowMs) {
+        var current = isPeakInstant(nowMs);
+        var limit = 4 * 1440;
+        for (var i = 1; i <= limit; i++) {
+          if (isPeakInstant(nowMs + i * 60000) !== current) return nowMs + i * 60000;
+        }
+        return null;
+      }
+
+      // ---- grid ----------------------------------------------------------
+
+      function effectiveZone() {
+        return state.tzChoice === "__auto" ? detected : state.tzChoice;
+      }
+
+      function buildGrid(tz) {
+        var now = Date.now();
+        var c = zonedCivil(tz, now);
+        var todayIdx = mondayIndex(c.y, c.m, c.d);
+        var mondayUtc = Date.UTC(c.y, c.m - 1, c.d) - todayIdx * 86400000;
+        var cells = [];
+
+        for (var d = 0; d < 7; d++) {
+          var cd = new Date(mondayUtc + d * 86400000);
+          var y = cd.getUTCFullYear();
+          var mo = cd.getUTCMonth() + 1;
+          var dd = cd.getUTCDate();
+          var col = [];
+          for (var h = 0; h < 24; h++) {
+            var start = civilToMs(tz, y, mo, dd, h, 0);
+            col.push({ frac: peakFraction(start, start + 3600000), start: start });
+          }
+          cells.push(col);
+        }
+
+        return { cells: cells, todayIdx: todayIdx, liveHour: c.h, civil: c };
+      }
+
+      function renderGrid(tz) {
+        var built = buildGrid(tz);
+        state.cells = built.cells;
+        state.todayIdx = built.todayIdx;
+        state.liveHour = built.liveHour;
+
+        var frag = document.createDocumentFragment();
+        var head = document.createElement("div");
+        head.className = "gh";
+        frag.appendChild(head);
+
+        for (var d = 0; d < 7; d++) {
+          var gh = document.createElement("div");
+          gh.className = "gh" + (d === built.todayIdx ? " is-today" : "");
+          gh.textContent = DAYS[d];
+          frag.appendChild(gh);
+        }
+
+        var peakCount = 0;
+        var offCount = 0;
+        var hasPartial = false;
+
+        for (var h = 0; h < 24; h++) {
+          var hourCell = document.createElement("div");
+          hourCell.className = "hour";
+          hourCell.textContent = h % 3 === 0 ? hourLabel(h, state.hour12 ? "12" : "24") : "";
+          frag.appendChild(hourCell);
+
+          for (var day = 0; day < 7; day++) {
+            var info = built.cells[day][h];
+            var cell = document.createElement("div");
+            cell.className = "cell";
+
+            if (info.frac >= 0.999) {
+              cell.classList.add("is-peak");
+              peakCount += 1;
+            } else if (info.frac <= 0.001) {
+              offCount += 1;
+            } else {
+              hasPartial = true;
+              peakCount += info.frac;
+              offCount += 1 - info.frac;
+              var pct = Math.round(info.frac * 100);
+              cell.style.background = isPeakInstant(info.start)
+                ? "linear-gradient(to bottom, var(--peak-fill) 0 " + pct + "%, var(--off-fill) " + pct + "% 100%)"
+                : "linear-gradient(to bottom, var(--off-fill) 0 " + (100 - pct) + "%, var(--peak-fill) " + (100 - pct) + "% 100%)";
+            }
+
+            if (day === built.todayIdx && h === built.liveHour) cell.classList.add("is-live");
+
+            var stateLabel = info.frac >= 0.999 ? "Peak" : info.frac <= 0.001 ? "Off-peak" : "Partly peak";
+            cell.title = DAYS[day] + " " + hourLabel(h, state.hour12 ? "12" : "24") + "–" + hourLabel(h + 1, state.hour12 ? "12" : "24") + " · " + stateLabel;
+            frag.appendChild(cell);
+          }
+        }
+
+        els.grid.replaceChildren(frag);
+        els.grid.setAttribute("aria-label", "Weekly peak calendar, " + Math.round(peakCount) + " peak hours per week");
+        els.peakTotal.textContent = Math.round(peakCount) + "h/wk";
+        els.offTotal.textContent = Math.round(offCount) + "h/wk";
+        els.partialLegend.className = hasPartial ? "" : "hidden";
+
+        els.windows.innerHTML = describeWindows(built.cells);
+      }
+
+      function peakSegments(dayCells) {
+        var segs = [];
+        for (var h = 0; h < 24; h++) {
+          var info = dayCells[h];
+          if (info.frac <= 0.001) continue;
+          var start = h * 60;
+          var end = start + 60;
+          if (info.frac >= 0.999) {
+            segs.push([start, end]);
+          } else {
+            var covered = Math.round(info.frac * 60);
+            segs.push(isPeakInstant(info.start) ? [start, start + covered] : [end - covered, end]);
+          }
+        }
+
+        var merged = [];
+        for (var i = 0; i < segs.length; i++) {
+          var last = merged[merged.length - 1];
+          if (last && segs[i][0] <= last[1]) last[1] = Math.max(last[1], segs[i][1]);
+          else merged.push([segs[i][0], segs[i][1]]);
+        }
+        return merged;
+      }
+
+      function describeWindows(cells) {
+        var dayRanges = [];
+        for (var d = 0; d < 7; d++) dayRanges.push(peakSegments(cells[d]));
+
+        var groups = [];
+        var start = 0;
+        for (var i = 1; i <= 7; i++) {
+          if (i === 7 || JSON.stringify(dayRanges[i]) !== JSON.stringify(dayRanges[start])) {
+            groups.push({ from: start, to: i - 1, ranges: dayRanges[start] });
+            start = i;
+          }
+        }
+
+        var style = state.hour12 ? "12" : "24";
+        var text = groups.map(function (g) {
+          var days = g.from === g.to ? DAYS[g.from] : DAYS[g.from] + "–" + DAYS[g.to];
+          if (!g.ranges.length) return days + " off-peak";
+          var spans = g.ranges.map(function (r) {
+            return minuteLabel(r[0], style) + "–" + minuteLabel(r[1], style);
+          });
+          return days + " " + spans.join(" &amp; ");
+        });
+
+        return "<b>Peak windows in your time:</b> " + text.join(" · ") + " (2× rate)";
+      }
+
+      // ---- live panel ----------------------------------------------------
+
+      function updateLive(tz) {
+        var now = Date.now();
+        var c = zonedCivil(tz, now);
+        var todayIdx = mondayIndex(c.y, c.m, c.d);
+        var peak = isPeakInstant(now);
+        var time = clockLabel(now, tz, state.hour12);
+
+        els.nowPill.className = "now-pill" + (peak ? " is-peak" : "");
+        els.nowText.textContent = "Now: " + DAYS[todayIdx] + " " + time + " · " + (peak ? "Peak" : "Off-peak");
+
+        els.rateBadge.className = "rate-badge" + (peak ? " is-peak" : "");
+        els.rateText.textContent = peak ? "Peak rate · 2×" : "Off-peak rate · 1×";
+
+        var change = nextChange(now);
+        var meta = peak ? "Peak " : "Off-peak ";
+        meta += change ? "ends in " + durationLabel(change - now) : "is active";
+        els.liveMeta.innerHTML = time + " local · <b>" + meta + "</b>";
+
+        var price = peak ? PRICES.peak : PRICES.off;
+        els.prices.innerHTML =
+          "<span>Input <b>$" + price.input + "</b> / 1M</span>" +
+          "<span>Cached <b>$" + price.cached + "</b> / 1M</span>" +
+          "<span>Output <b>$" + price.output + "</b> / 1M</span>";
+
+        els.zoneLine.innerHTML = "Showing <strong>" + zoneTitle(tz) + "</strong> · " + offsetLabel(tz) +
+          (state.tzChoice === "__auto" ? " · auto-detected from your device" : "");
+        els.footTz.textContent = "Timezone: " + zoneTitle(tz) + " (" + offsetLabel(tz) + ").";
+
+        var key = tz + "|" + c.y + "-" + c.m + "-" + c.d + "|" + todayIdx + "|" + c.h + "|" + state.hour12;
+        if (key !== state.gridKey) {
+          state.gridKey = key;
+          renderGrid(tz);
+        }
+      }
+
+      function render() {
+        updateLive(effectiveZone());
+      }
+
+      // ---- timezone picker ----------------------------------------------
+
+      function isValidZone(tz) {
+        try {
+          new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(0);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function zoneList() {
+        try {
+          if (typeof Intl.supportedValuesOf === "function") {
+            return Intl.supportedValuesOf("timeZone");
+          }
+        } catch (e) {}
+
+        return [
+          "Africa/Cairo", "Africa/Johannesburg", "Africa/Lagos", "Africa/Nairobi",
+          "America/Anchorage", "America/Argentina/Buenos_Aires", "America/Bogota", "America/Chicago",
+          "America/Denver", "America/Los_Angeles", "America/Mexico_City", "America/New_York",
+          "America/Phoenix", "America/Sao_Paulo", "America/Toronto", "America/Vancouver",
+          "Asia/Bangkok", "Asia/Colombo", "Asia/Dhaka", "Asia/Dubai", "Asia/Hong_Kong",
+          "Asia/Jakarta", "Asia/Jerusalem", "Asia/Karachi", "Asia/Kathmandu", "Asia/Kolkata",
+          "Asia/Kuala_Lumpur", "Asia/Manila", "Asia/Riyadh", "Asia/Seoul", "Asia/Shanghai",
+          "Asia/Singapore", "Asia/Taipei", "Asia/Tehran", "Asia/Tokyo",
+          "Australia/Adelaide", "Australia/Brisbane", "Australia/Melbourne", "Australia/Perth", "Australia/Sydney",
+          "Europe/Amsterdam", "Europe/Athens", "Europe/Berlin", "Europe/Istanbul", "Europe/Lisbon",
+          "Europe/London", "Europe/Madrid", "Europe/Moscow", "Europe/Paris", "Europe/Rome",
+          "Europe/Stockholm", "Europe/Warsaw", "Pacific/Auckland", "Pacific/Fiji", "Pacific/Honolulu",
+          "UTC"
+        ];
+      }
+
+      function buildTimezoneSelect() {
+        var select = els.tzSelect;
+        var autoLabel = "Auto — " + zoneTitle(detected) + " (" + offsetLabel(detected) + ")";
+        var auto = document.createElement("option");
+        auto.value = "__auto";
+        auto.textContent = autoLabel;
+        select.appendChild(auto);
+
+        var zones = zoneList().slice();
+        if (zones.indexOf(detected) < 0) zones.push(detected);
+        zones.sort();
+
+        var groups = {};
+        for (var i = 0; i < zones.length; i++) {
+          var z = zones[i];
+          var region = z.indexOf("/") > 0 ? z.split("/")[0] : "Other";
+          if (!groups[region]) groups[region] = [];
+          groups[region].push(z);
+        }
+
+        var regions = Object.keys(groups).sort();
+        for (var r = 0; r < regions.length; r++) {
+          var og = document.createElement("optgroup");
+          og.label = regions[r];
+          var list = groups[regions[r]];
+          for (var j = 0; j < list.length; j++) {
+            var opt = document.createElement("option");
+            opt.value = list[j];
+            opt.textContent = zoneTitle(list[j]);
+            og.appendChild(opt);
+          }
+          select.appendChild(og);
+        }
+
+        if (state.tzChoice !== "__auto" && zones.indexOf(state.tzChoice) < 0) {
+          var extra = document.createElement("option");
+          extra.value = state.tzChoice;
+          extra.textContent = zoneTitle(state.tzChoice);
+          select.appendChild(extra);
+        }
+
+        select.value = state.tzChoice;
+      }
+
+      // ---- theme + format ------------------------------------------------
+
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        els.themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+        writeStore(STORAGE_THEME, theme);
+      }
+
+      function setFormat(is12) {
+        state.hour12 = is12;
+        els.fmt24.setAttribute("aria-pressed", String(!is12));
+        els.fmt12.setAttribute("aria-pressed", String(is12));
+        writeStore(STORAGE_FMT, is12 ? "12" : "24");
+        state.gridKey = "";
+        render();
+      }
+
+      // ---- events --------------------------------------------------------
+
+      els.themeToggle.addEventListener("click", function () {
+        setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+      });
+
+      els.tzSelect.addEventListener("change", function () {
+        state.tzChoice = els.tzSelect.value;
+        writeStore(STORAGE_TZ, state.tzChoice);
+        state.gridKey = "";
+        render();
+      });
+
+      els.fmt24.addEventListener("click", function () { setFormat(false); });
+      els.fmt12.addEventListener("click", function () { setFormat(true); });
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) render();
+      });
+
+      // ---- boot ----------------------------------------------------------
+
+      setTheme(document.documentElement.dataset.theme || "dark");
+      if (!isValidZone(detected)) detected = "UTC";
+      if (state.tzChoice !== "__auto" && !isValidZone(state.tzChoice)) state.tzChoice = "__auto";
+      buildTimezoneSelect();
+      setFormat(state.hour12);
+      render();
+      setInterval(render, 30000);
+    })();
   </script>
 </body>
 </html>
