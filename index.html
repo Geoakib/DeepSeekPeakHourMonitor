@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSeek V4.1 Flash — Peak & Off-Peak Weekly Schedule</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --peak-bg: rgba(239, 68, 68, 0.22);
+      --peak-border: #ef4444;
+      --peak-text: #fca5a5;
+      --offpeak-bg: rgba(16, 185, 129, 0.16);
+      --offpeak-border: #10b981;
+      --offpeak-text: #6ee7b7;
+      --live-ring: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      background: var(--surface);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .title-group p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 240px;
+    }
+
+    .controls label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--surface-light);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: #38bdf8;
+    }
+
+    .status-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.is-peak {
+      background: var(--peak-bg);
+      border-color: var(--peak-border);
+      color: var(--peak-text);
+    }
+
+    .status-banner.is-offpeak {
+      background: var(--offpeak-bg);
+      border-color: var(--offpeak-border);
+      color: var(--offpeak-text);
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--live-ring);
+      margin-right: 8px;
+      box-shadow: 0 0 8px var(--live-ring);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .legend-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .swatch.peak {
+      background: var(--peak-bg);
+      border: 1.5px solid var(--peak-border);
+    }
+
+    .swatch.offpeak {
+      background: var(--offpeak-bg);
+      border: 1.5px solid var(--offpeak-border);
+    }
+
+    .swatch.live {
+      background: transparent;
+      border: 2px solid var(--live-ring);
+      box-shadow: 0 0 6px var(--live-ring);
+    }
+
+    .card h3 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      text-align: center;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      font-size: 0.82rem;
+    }
+
+    th {
+      background: #162033;
+      font-weight: 600;
+      padding: 12px 6px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th.time-col, td.time-col {
+      background: #162033;
+      font-weight: 600;
+      color: var(--text-muted);
+      width: 110px;
+      white-space: nowrap;
+    }
+
+    td.cell-peak {
+      background: var(--peak-bg);
+      color: var(--peak-text);
+      font-weight: 600;
+    }
+
+    td.cell-offpeak {
+      background: var(--offpeak-bg);
+      color: var(--offpeak-text);
+    }
+
+    td.cell-live {
+      outline: 2.5px solid var(--live-ring);
+      outline-offset: -2.5px;
+      font-weight: 700;
+      position: relative;
+      box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.28);
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>DeepSeek V4.1 Flash — Peak & Off-Peak Schedule</h1>
+        <p>Base UTC Peak Windows: Mon–Fri 01:00–04:00 &amp; 06:00–10:00 UTC (2× Rate)</p>
+      </div>
+      <div class="controls">
+        <label for="tz-select">Select Timezone</label>
+        <select id="tz-select">
+          <option value="6" selected>GMT+6 (Dhaka / Bangladesh)</option>
+          <option value="0">UTC / GMT+0 (London Winter)</option>
+          <option value="5.5">GMT+5:30 (India / Sri Lanka)</option>
+          <option value="8">GMT+8 (Singapore / Beijing)</option>
+          <option value="9">GMT+9 (Tokyo / Seoul)</option>
+          <option value="1">GMT+1 (Berlin / Paris)</option>
+          <option value="-5">GMT-5 (EST / New York)</option>
+          <option value="-8">GMT-8 (PST / Los Angeles)</option>
+        </select>
+      </div>
+    </header>
+
+    <div id="live-banner" class="status-banner is-offpeak">
+      <div><span class="live-dot"></span><span id="live-status-text">Checking live schedule...</span></div>
+      <div id="live-clock" style="font-variant-numeric: tabular-nums;"></div>
+    </div>
+
+    <div class="legend-cards">
+      <div class="card">
+        <div class="swatch peak"></div>
+        <div>
+          <h3>Peak Hours (2× Standard Rate)</h3>
+          <p>Input: $0.30/1M &bull; Cached: $0.006/1M &bull; Output: $1.20/1M</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="swatch offpeak"></div>
+        <div>
+          <h3>Off-Peak Hours (1× Standard Rate)</h3>
+          <p>Input: $0.15/1M &bull; Cached: $0.003/1M &bull; Output: $0.60/1M</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="swatch live"></div>
+        <div>
+          <h3>Current Live Hour</h3>
+          <p>Highlighted with a glowing yellow border in real time.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th class="time-col">Hour</th>
+            <th>Mon</th>
+            <th>Tue</th>
+            <th>Wed</th>
+            <th>Thu</th>
+            <th>Fri</th>
+            <th>Sat</th>
+            <th>Sun</th>
+          </tr>
+        </thead>
+        <tbody id="calendar-body"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      Updates automatically every minute based on your system clock &bull; Half-hour offsets (e.g., GMT+5:30) check the start of each local hour slot.
+    </footer>
+  </div>
+
+  <script>
+    const tzSelect = document.getElementById("tz-select");
+    const calendarBody = document.getElementById("calendar-body");
+    const liveBanner = document.getElementById("live-banner");
+    const liveStatusText = document.getElementById("live-status-text");
+    const liveClock = document.getElementById("live-clock");
+
+    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    // Given a local day index (0=Mon..6=Sun), local hour (0..23), and UTC offset in hours,
+    // determine if that exact instant falls into DeepSeek V4.1 Flash UTC peak hours:
+    // Mon–Fri (UTC days 0..4), UTC hours 01:00–04:00 (1,2,3) and 06:00–10:00 (6,7,8,9).
+    function isPeakAtLocalSlot(localDayIdx, localHour, offsetHours) {
+      // Total local minutes from Monday 00:00
+      const localTotalMinutes = localDayIdx * 1440 + localHour * 60;
+      const offsetMinutes = Math.round(offsetHours * 60);
+
+      // Convert to UTC minutes from Monday 00:00 (wrap around 7 days = 10080 mins)
+      let utcTotalMinutes = (localTotalMinutes - offsetMinutes) % 10080;
+      if (utcTotalMinutes < 0) utcTotalMinutes += 10080;
+
+      const utcDayIdx = Math.floor(utcTotalMinutes / 1440); // 0=Mon .. 6=Sun
+      const utcMinuteOfDay = utcTotalMinutes % 1440;
+      const utcHour = utcMinuteOfDay / 60;
+
+      // Weekends in UTC (Sat=5, Sun=6) are always off-peak
+      if (utcDayIdx >= 5) return false;
+
+      // Peak windows in UTC: [1, 4) and [6, 10)
+      const inWindow1 = utcHour >= 1 && utcHour < 4;
+      const inWindow2 = utcHour >= 6 && utcHour < 10;
+      return inWindow1 || inWindow2;
+    }
+
+    function formatHourLabel(hour) {
+      const next = (hour + 1) % 24;
+      const pad = (n) => String(n).padStart(2, "0") + ":00";
+      return `${pad(hour)}–${pad(next)}`;
+    }
+
+    function getCurrentTimeInOffset(offsetHours) {
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const targetDate = new Date(utcMs + offsetHours * 3600000);
+
+      // JS getDay(): 0=Sun, 1=Mon..6=Sat -> convert to 0=Mon..6=Sun
+      const jsDay = targetDate.getDay();
